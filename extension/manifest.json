@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "DiiD News Reader Tracker",
+  "version": "1.0.0",
+  "description": "Chrome Extension thu thập và theo dõi thời gian đọc tin tức thực tế",
+  "permissions": [
+    "storage",
+    "tabs",
+    "activeTab",
+    "idle"
+  ],
+  "host_permissions": [
+    "http://localhost:3000/*",
+    "*://*.vnexpress.net/*",
+    "*://*.dantri.com.vn/*",
+    "*://*.tuoitre.vn/*",
+    "*://*.thanhnien.vn/*",
+    "*://*.vietnamnet.vn/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.vnexpress.net/*",
+        "*://*.dantri.com.vn/*",
+        "*://*.tuoitre.vn/*",
+        "*://*.thanhnien.vn/*",
+        "*://*.vietnamnet.vn/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "DiiD News Tracker"
+  }
+}

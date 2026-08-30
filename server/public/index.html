@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DiiD News Reader Analytics Dashboard</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Fonts: Playfair Display / Georgia + Plus Jakarta Sans -->
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f9f6f0;
+      color: #1c1917;
+    }
+
+    .font-brand-serif {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+  </style>
+</head>
+<body class="bg-[#f9f6f0] text-[#1c1917] min-h-screen flex flex-col antialiased selection:bg-[#ca8a04] selection:text-white relative">
+
+  <!-- Toast Notification System -->
+  <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col space-y-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Header / Navigation (Chuẩn Thương Hiệu DiiD Offical Website) -->
+  <header class="bg-[#f9f6f0]/95 backdrop-blur-md border-b border-[#ece6d8] sticky top-0 z-40 shadow-2xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
+      
+      <!-- Brand Logo DiiD -->
+      <div class="flex items-center space-x-3">
+        <div class="flex items-baseline space-x-2">
+          <span class="font-brand-serif font-bold text-2xl tracking-tight text-[#1c1917]">DiiD<span class="text-[#ca8a04] text-3xl leading-none">.</span></span>
+          <span class="hidden sm:inline-block text-[10px] text-[#78716c] font-medium tracking-widest uppercase border-l border-[#d6cebe] pl-3 py-0.5">— Digital Intelligence Development</span>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-3">
+        <!-- Language Switcher Toggle (Chuẩn Mẫu Ảnh DiiD Official) -->
+        <div class="flex items-center space-x-1 border border-[#e2dcd0] rounded-2xl p-1 bg-[#f4efe4] shadow-2xs">
+          <i class="fa-solid fa-globe text-[#78716c] text-xs ml-2 mr-1"></i>
+          <button id="lang-btn-en" onclick="setLanguage('en')" class="px-3 py-1 rounded-xl text-xs font-bold transition">EN</button>
+          <button id="lang-btn-vi" onclick="setLanguage('vi')" class="px-3 py-1 rounded-xl text-xs font-bold transition">VI</button>
+        </div>
+
+        <!-- Live SSE Status Indicator -->
+        <span id="sse-status" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-[#f0fdf4] text-[#15803d] border border-[#bbf7d0] shadow-2xs">
+          <span class="w-2 h-2 mr-2 bg-[#16a34a] rounded-full animate-pulse"></span> <span id="txt-sse-status">Đang Kết Nối Trực Tiếp (SSE)</span>
+        </span>
+
+        <button onclick="fetchData()" class="bg-[#1c1917] hover:bg-[#292524] text-white px-3.5 py-1.5 rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1.5 active:scale-95">
+          <i class="fa-solid fa-rotate"></i> <span id="txt-btn-update">Cập Nhật</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Section Title Banner (Chuẩn Typography DiiD Editorial) -->
+    <div class="border-b border-[#e8e2d4] pb-4">
+      <h2 id="txt-app-title" class="font-brand-serif text-2xl sm:text-3xl font-extrabold text-[#1c1917] tracking-tight">DiiD Phân Tích Đọc Tin</h2>
+      <p id="txt-app-subtitle" class="text-xs sm:text-sm text-[#78716c] italic mt-1 font-medium">Theo dõi thời gian đọc thực tế & Phân tích sở thích đọc tin của người dùng bằng trí tuệ số.</p>
+    </div>
+
+    <!-- 📊 DiiD Corporate Metric Cards (Clickable Expanded Detail Modals) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      
+      <!-- Card 1 (Articles Read) -->
+      <div onclick="openKpiModal('articles')" class="bg-white/90 p-5 rounded-2xl border border-[#e8e2d4] shadow-2xs hover:shadow-md hover:border-[#ca8a04] hover:-translate-y-0.5 cursor-pointer transition-all duration-200 group relative overflow-hidden">
+        <div class="flex items-center justify-between">
+          <span id="txt-card-articles-title" class="text-xs font-bold uppercase tracking-wider text-[#78716c]">Bài Báo Đã Đọc</span>
+          <div class="w-9 h-9 bg-[#f4efe4] text-[#1c1917] rounded-xl flex items-center justify-center text-base border border-[#e2dcd0] group-hover:bg-[#1c1917] group-hover:text-white transition">
+            <i class="fa-regular fa-newspaper"></i>
+          </div>
+        </div>
+        <h3 id="stat-total-articles" class="font-brand-serif text-3xl font-bold mt-2 text-[#1c1917]">0</h3>
+        <p id="stat-articles-subtext" class="text-xs text-[#78716c] font-medium mt-1">-</p>
+        <span id="txt-kpi-expand-1" class="absolute right-3 bottom-2 text-[10px] text-[#ca8a04] font-bold opacity-0 group-hover:opacity-100 transition">Mở rộng &rarr;</span>
+      </div>
+
+      <!-- Card 2 (Active Read Time) -->
+      <div onclick="openKpiModal('time')" class="bg-white/90 p-5 rounded-2xl border border-[#e8e2d4] shadow-2xs hover:shadow-md hover:border-[#15803d] hover:-translate-y-0.5 cursor-pointer transition-all duration-200 group relative overflow-hidden">
+        <div class="flex items-center justify-between">
+          <span id="txt-card-time-title" class="text-xs font-bold uppercase tracking-wider text-[#78716c]">Tổng Thời Gian Đọc</span>
+          <div class="w-9 h-9 bg-[#f0fdf4] text-[#15803d] rounded-xl flex items-center justify-center text-base border border-[#bbf7d0] group-hover:bg-[#15803d] group-hover:text-white transition">
+            <i class="fa-solid fa-stopwatch"></i>
+          </div>
+        </div>
+        <h3 id="stat-total-time" class="font-brand-serif text-3xl font-bold mt-2 text-[#15803d]">0s</h3>
+        <p id="stat-time-subtext" class="text-xs text-[#78716c] font-medium mt-1">-</p>
+        <span id="txt-kpi-expand-2" class="absolute right-3 bottom-2 text-[10px] text-[#15803d] font-bold opacity-0 group-hover:opacity-100 transition">Mở rộng &rarr;</span>
+      </div>
+
+      <!-- Card 3 (Top Preference) -->
+      <div onclick="openKpiModal('category')" class="bg-white/90 p-5 rounded-2xl border border-[#e8e2d4] shadow-2xs hover:shadow-md hover:border-[#ca8a04] hover:-translate-y-0.5 cursor-pointer transition-all duration-200 group relative overflow-hidden">
+        <div class="flex items-center justify-between">
+          <span id="txt-card-cat-title" class="text-xs font-bold uppercase tracking-wider text-[#78716c]">Sở Thích Nổi Bật</span>
+          <div class="w-9 h-9 bg-[#fefce8] text-[#ca8a04] rounded-xl flex items-center justify-center text-base border border-[#fef08a] group-hover:bg-[#ca8a04] group-hover:text-white transition">
+            <i class="fa-solid fa-heart text-base"></i>
+          </div>
+        </div>
+        <h3 id="stat-top-category" class="font-brand-serif text-2xl font-bold mt-2 text-[#ca8a04] truncate">N/A</h3>
+        <p id="stat-category-subtext" class="text-xs text-[#78716c] font-medium mt-1">-</p>
+        <span id="txt-kpi-expand-3" class="absolute right-3 bottom-2 text-[10px] text-[#ca8a04] font-bold opacity-0 group-hover:opacity-100 transition">Mở rộng &rarr;</span>
+      </div>
+
+      <!-- Card 4 (Most Read Website) -->
+      <div onclick="openKpiModal('domain')" class="bg-white/90 p-5 rounded-2xl border border-[#e8e2d4] shadow-2xs hover:shadow-md hover:border-[#4338ca] hover:-translate-y-0.5 cursor-pointer transition-all duration-200 group relative overflow-hidden">
+        <div class="flex items-center justify-between">
+          <span id="txt-card-domain-title" class="text-xs font-bold uppercase tracking-wider text-[#78716c]">Trang Web Đọc Nhiều Nhất</span>
+          <div class="w-9 h-9 bg-[#f5f3ff] text-[#4338ca] rounded-xl flex items-center justify-center text-base border border-[#ddd6fe] group-hover:bg-[#4338ca] group-hover:text-white transition">
+            <i class="fa-solid fa-globe"></i>
+          </div>
+        </div>
+        <h3 id="stat-top-domain" class="font-brand-serif text-2xl font-bold mt-2 text-[#4338ca] truncate">N/A</h3>
+        <p id="stat-domain-subtext" class="text-xs text-[#78716c] font-medium mt-1">-</p>
+        <span id="txt-kpi-expand-4" class="absolute right-3 bottom-2 text-[10px] text-[#4338ca] font-bold opacity-0 group-hover:opacity-100 transition">Mở rộng &rarr;</span>
+      </div>
+
+    </div>
+
+    <!-- AI Behavior Profile Banner -->
+    <div class="mb-6 bg-white p-5 rounded-2xl shadow-sm text-[#1c1917] flex flex-col md:flex-row items-center justify-between border border-[#ca8a04]/40 cursor-pointer hover:border-[#ca8a04] hover:shadow-md transition-all duration-200 select-none" id="ai-behavior-banner" style="display:none;" onclick="openBehaviorModal()">
+      <div class="mb-3 md:mb-0">
+        <div class="text-[10px] uppercase font-bold text-[#ca8a04] tracking-widest mb-2" id="txt-ai-behavior-title">AI NHẬN XÉT HÀNH VI ĐỌC</div>
+        <p class="font-brand-serif text-2xl font-extrabold leading-tight text-[#1c1917]" id="ai-behavior-profile">Đang phân tích...</p>
+        <p class="text-xs text-[#78716c] mt-1 font-medium" id="ai-behavior-subtext"></p>
+      </div>
+      <div class="flex items-center gap-6">
+        <div class="text-center">
+          <div class="text-[10px] uppercase font-bold text-[#78716c] tracking-widest mb-1" id="txt-focus-score">ĐIỂM TỔNG HỢP</div>
+          <div class="text-4xl font-extrabold text-[#ca8a04] leading-none" id="ai-behavior-score">--</div>
+        </div>
+        <div class="text-[#ca8a04] border-l border-[#e2dcd0] pl-5 text-xs font-semibold tracking-wide" id="txt-behavior-click-hint">Nhấn để xem chi tiết &rarr;</div>
+      </div>
+    </div>
+
+    <!-- 📈 Charts Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      
+      <!-- Chart 1 -->
+      <div class="bg-white/90 p-5 rounded-2xl border border-[#e8e2d4] shadow-2xs">
+        <div class="flex items-center justify-between mb-4 pb-3 border-b border-[#ece6d8]">
+          <div>
+            <h3 id="txt-chart-domain-title" class="text-sm font-bold text-[#1c1917] flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#1c1917]"></span> Phân Bổ Thời Gian Đọc Theo Trang Báo
+            </h3>
+            <p id="txt-chart-domain-subtext" class="text-xs text-[#78716c] mt-0.5">Thống kê thời gian đọc thực tế theo từng trang tin</p>
+          </div>
+        </div>
+        <div class="h-64 flex justify-center items-center">
+          <canvas id="domainChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 2 -->
+      <div class="bg-white/90 p-5 rounded-2xl border border-[#e8e2d4] shadow-2xs">
+        <div class="flex items-center justify-between mb-4 pb-3 border-b border-[#ece6d8]">
+          <div>
+            <h3 id="txt-chart-cat-title" class="text-sm font-bold text-[#1c1917] flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#ca8a04]"></span> Thống Kê Chủ Đề Bài Báo (AI Classifier)
+            </h3>
+            <p id="txt-chart-cat-subtext" class="text-xs text-[#78716c] mt-0.5">Tự động phân loại: Công nghệ, Kinh tế, Thể thao,...</p>
+          </div>
+        </div>
+        <div class="h-64 flex justify-center items-center">
+          <canvas id="categoryChart"></canvas>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 🔍 Functional Workspace -->
+    <div class="bg-white/90 rounded-2xl border border-[#e8e2d4] shadow-2xs overflow-hidden">
+      
+      <!-- Tab Header Bar -->
+      <div class="border-b border-[#ece6d8] bg-[#f5f0e6]/60 p-3 sm:px-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+        
+        <!-- Navigation Tabs -->
+        <div class="flex bg-[#e8e1d3]/80 p-1 rounded-xl space-x-1 border border-[#dfd7c7]">
+          <button id="tab-btn-articles" onclick="switchTab('articles')" class="px-4 py-1.5 text-xs font-bold rounded-lg bg-[#1c1917] text-white shadow-2xs transition">
+            <i class="fa-solid fa-newspaper mr-1.5"></i> <span id="txt-tab-articles">Danh Sách Bài Báo</span>
+          </button>
+          <button id="tab-btn-sessions" onclick="switchTab('sessions')" class="px-4 py-1.5 text-xs font-bold rounded-lg text-[#57534e] hover:text-[#1c1917] transition">
+            <i class="fa-solid fa-list-check mr-1.5"></i> <span id="txt-tab-sessions">Lịch Sử Phiên Đọc</span>
+          </button>
+          <button id="tab-btn-config" onclick="switchTab('config')" class="px-4 py-1.5 text-xs font-bold rounded-lg text-[#57534e] hover:text-[#1c1917] transition">
+            <i class="fa-solid fa-gear mr-1.5"></i> <span id="txt-tab-config">Cấu Hình Trang Web</span>
+          </button>
+        </div>
+
+        <!-- Search & Filter Controls -->
+        <div id="toolbar-controls" class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+          <!-- Search Box -->
+          <div class="relative flex-1 md:w-64">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-xs text-[#78716c]"></i>
+            <input type="text" id="search-input" oninput="applyFilters()" placeholder="Tìm tiêu đề, nội dung, URL..." class="w-full pl-8 pr-3 py-1.5 bg-white border border-[#d6cebe] rounded-xl text-xs text-[#1c1917] focus:outline-none focus:border-[#ca8a04] focus:ring-1 focus:ring-[#ca8a04] shadow-2xs">
+          </div>
+
+          <!-- Domain Filter -->
+          <select id="domain-filter" onchange="applyFilters()" class="px-3 py-1.5 bg-white border border-[#d6cebe] rounded-xl text-xs font-medium text-[#44403c] focus:outline-none focus:border-[#ca8a04] shadow-2xs">
+            <!-- Dynamic Options -->
+          </select>
+
+          <!-- Category Filter -->
+          <select id="category-filter" onchange="applyFilters()" class="px-3 py-1.5 bg-white border border-[#d6cebe] rounded-xl text-xs font-medium text-[#44403c] focus:outline-none focus:border-[#ca8a04] shadow-2xs">
+            <!-- Dynamic Options -->
+          </select>
+
+          <!-- Sort Selector -->
+          <select id="sort-select" onchange="applyFilters()" class="px-3 py-1.5 bg-white border border-[#d6cebe] rounded-xl text-xs font-medium text-[#44403c] focus:outline-none focus:border-[#ca8a04] shadow-2xs">
+            <!-- Dynamic Options -->
+          </select>
+        </div>
+
+      </div>
+
+      <!-- Tab 1: Articles View -->
+      <div id="tab-view-articles" class="p-4">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-[#292524]">
+            <thead class="bg-[#f5f0e6]/50 uppercase text-[11px] font-bold text-[#78716c] border-b border-[#ece6d8]">
+              <tr>
+                <th id="th-art-info" class="p-3">Thông Tin Bài Báo</th>
+                <th id="th-art-domain" class="p-3">Trang Báo</th>
+                <th id="th-art-topic" class="p-3">Chủ Đề (AI)</th>
+                <th id="th-art-summary" class="p-3">Tóm Tắt Nội Dung AI</th>
+                <th id="th-art-sessions" class="p-3 text-center">Số Phiên</th>
+                <th id="th-art-time" class="p-3">Thời Gian Đọc Thực Tế</th>
+              </tr>
+            </thead>
+            <tbody id="articles-table-body" class="divide-y divide-[#f0eaStyle]">
+              <tr><td colspan="6" class="text-center py-10 text-[#78716c] font-medium">Đang tải...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Articles Pagination -->
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3 mt-4 pt-3 border-t border-[#ece6d8] text-xs">
+          <span id="articles-pagination-info" class="text-[#78716c] font-medium">-</span>
+          <div class="flex items-center space-x-1" id="articles-pagination-btns">
+            <!-- Dynamic page buttons -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Sessions View -->
+      <div id="tab-view-sessions" class="p-4 hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-[#292524]">
+            <thead class="bg-[#f5f0e6]/50 uppercase text-[11px] font-bold text-[#78716c] border-b border-[#ece6d8]">
+              <tr>
+                <th id="th-ses-id" class="p-3">Mã Phiên (Session ID)</th>
+                <th id="th-ses-title" class="p-3">Tiêu Đề Bài Báo</th>
+                <th id="th-ses-domain" class="p-3">Trang Báo</th>
+                <th id="th-ses-start" class="p-3">Thời Gian Bắt Đầu</th>
+                <th id="th-ses-time" class="p-3">Thời Gian Đọc Thực Tế</th>
+                <th id="th-ses-status" class="p-3">Trạng Thái</th>
+                <th id="th-ses-action" class="p-3">Hành Động</th>
+              </tr>
+            </thead>
+            <tbody id="sessions-table-body" class="divide-y divide-[#f0eaStyle]">
+              <tr><td colspan="7" class="text-center py-10 text-[#78716c] font-medium">Đang tải...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Sessions Pagination -->
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3 mt-4 pt-3 border-t border-[#ece6d8] text-xs">
+          <span id="sessions-pagination-info" class="text-[#78716c] font-medium">-</span>
+          <div class="flex items-center space-x-1" id="sessions-pagination-btns">
+            <!-- Dynamic page buttons -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Config View -->
+      <div id="tab-view-config" class="p-6 hidden space-y-6">
+        <div>
+          <h3 id="txt-cfg-title" class="text-base font-extrabold text-[#1c1917] mb-1">Cấu Hình Selector Trang Web Mới</h3>
+          <p id="txt-cfg-subtitle" class="text-xs text-[#78716c] mb-4">Hệ thống cho phép bạn thêm mới, chỉnh sửa hoặc xóa cấu hình thu thập tin tức trên bất kỳ trang web nào.</p>
+          
+          <form id="config-form" onsubmit="saveWebsiteConfig(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-[#f5f0e6]/50 p-4 rounded-xl border border-[#e2dcd0]">
+            <div>
+              <label id="lbl-cfg-domain" class="block text-xs font-semibold text-[#44403c] mb-1">Tên Miền Trang Web (ví dụ: dantri.com.vn)</label>
+              <input type="text" id="cfg-domain" required placeholder="example.com" class="w-full px-3 py-2 bg-white border border-[#d6cebe] rounded-lg text-xs text-[#1c1917] focus:outline-none focus:border-[#ca8a04]">
+            </div>
+            <div>
+              <label id="lbl-cfg-name" class="block text-xs font-semibold text-[#44403c] mb-1">Tên Hiển Thị</label>
+              <input type="text" id="cfg-name" required placeholder="Ví dụ: Báo Mới" class="w-full px-3 py-2 bg-white border border-[#d6cebe] rounded-lg text-xs text-[#1c1917] focus:outline-none focus:border-[#ca8a04]">
+            </div>
+            <div>
+              <label id="lbl-cfg-title-sel" class="block text-xs font-semibold text-[#44403c] mb-1">CSS Selector Tiêu Đề</label>
+              <input type="text" id="cfg-title-sel" placeholder="h1.title-detail" class="w-full px-3 py-2 bg-white border border-[#d6cebe] rounded-lg text-xs text-[#1c1917] focus:outline-none focus:border-[#ca8a04]">
+            </div>
+            <div>
+              <label id="lbl-cfg-content-sel" class="block text-xs font-semibold text-[#44403c] mb-1">CSS Selector Nội Dung</label>
+              <input type="text" id="cfg-content-sel" placeholder="article.fck_detail" class="w-full px-3 py-2 bg-white border border-[#d6cebe] rounded-lg text-xs text-[#1c1917] focus:outline-none focus:border-[#ca8a04]">
+            </div>
+            <div class="md:col-span-2 flex items-center justify-end space-x-2">
+              <button type="button" id="btn-cancel-edit" onclick="cancelConfigEdit()" class="hidden bg-white hover:bg-slate-100 text-[#57534e] border border-[#d6cebe] font-bold px-4 py-2 rounded-lg text-xs transition">
+                <span id="txt-btn-cancel-cfg">Hủy Sửa</span>
+              </button>
+              <button type="submit" class="bg-[#1c1917] hover:bg-[#292524] text-white font-bold px-4 py-2 rounded-lg text-xs transition shadow-xs">
+                <i class="fa-solid fa-plus mr-1.5" id="icon-cfg-submit"></i> <span id="txt-btn-save-cfg">Thêm Cấu Hình Trang Web</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h4 id="txt-cfg-list-title" class="text-xs font-bold uppercase tracking-wider text-[#78716c]">Danh Sách Trang Web Đang Thu Thập</h4>
+            <button onclick="restoreDefaultWebsiteConfigs()" class="bg-white hover:bg-[#f4efe4] text-[#1c1917] border border-[#d6cebe] font-bold px-3 py-1.5 rounded-xl text-xs transition flex items-center gap-1.5 shadow-2xs">
+              <i class="fa-solid fa-rotate-left text-[#ca8a04]"></i> <span id="txt-btn-restore-cfg">Khôi Phục Mặc Định</span>
+            </button>
+          </div>
+          <div id="website-config-list" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <!-- Dynamic cards with Edit and Delete buttons -->
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-8 pb-8 text-center text-xs font-semibold text-[#78716c] tracking-wide" id="txt-footer" data-i18n="footerText">
+    &copy; 2026 - Tạo bởi <span class="text-[#ca8a04]">Trương Thanh Sơn</span>
+  </footer>
+
+  <!-- Modal Event Timeline Detail -->
+  <div id="timeline-modal" class="fixed inset-0 bg-[#1c1917]/40 backdrop-blur-xs z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white border border-[#e2dcd0] w-full max-w-2xl rounded-2xl shadow-2xl flex flex-col max-h-[85vh]">
+      <div class="p-4 border-b border-[#ece6d8] flex justify-between items-center bg-[#f5f0e6]/60 rounded-t-2xl">
+        <div>
+          <h3 class="font-extrabold text-base text-[#1c1917]" id="modal-session-title">Nhật Ký Chi Tiết Phiên Đọc</h3>
+          <p class="text-xs text-[#78716c]" id="modal-session-subtitle">Chi tiết từng hành động PAGE_ENTER, PAGE_ACTIVE, PAGE_INACTIVE, PAGE_LEAVE</p>
+        </div>
+        <button onclick="closeModal()" class="text-[#78716c] hover:text-[#1c1917] text-xl px-2">&times;</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4" id="modal-timeline-content">
+        <!-- Event items injected here -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal KPI Expanded Detail View -->
+  <div id="kpi-detail-modal" class="fixed inset-0 bg-[#1c1917]/40 backdrop-blur-xs z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white border border-[#e2dcd0] w-full max-w-3xl rounded-2xl shadow-2xl flex flex-col max-h-[85vh]">
+      <div class="p-4 border-b border-[#ece6d8] flex justify-between items-center bg-[#f5f0e6]/60 rounded-t-2xl">
+        <div>
+          <h3 class="font-brand-serif font-extrabold text-lg text-[#1c1917]" id="kpi-modal-title">Báo Cáo Mở Rộng</h3>
+          <p class="text-xs text-[#78716c]" id="kpi-modal-subtitle">Phân tích chuyên sâu dữ liệu thu thập</p>
+        </div>
+        <button onclick="closeKpiModal()" class="text-[#78716c] hover:text-[#1c1917] text-2xl font-bold px-2">&times;</button>
+      </div>
+      <div class="p-6 overflow-y-auto space-y-4" id="kpi-modal-body">
+        <!-- Dynamic Expanded Content Injected Here -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Professional Custom Delete Confirmation Modal -->
+  <div id="delete-confirm-modal" class="fixed inset-0 bg-[#1c1917]/50 backdrop-blur-xs z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white border border-[#e2dcd0] w-full max-w-md rounded-2xl shadow-2xl p-6 relative flex flex-col items-center text-center">
+      <div class="w-12 h-12 rounded-2xl bg-[#fff1f2] text-[#be123c] border border-[#fecdd3] flex items-center justify-center text-xl mb-4">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <h3 class="font-brand-serif font-extrabold text-lg text-[#1c1917] mb-1" id="txt-delete-modal-title">Xác Nhận Xóa Cấu Hình</h3>
+      <p class="text-xs text-[#78716c] leading-relaxed mb-6" id="txt-delete-modal-sub">Bạn có chắc chắn muốn xóa cấu hình trang web này không? Hành động này không thể hoàn tác.</p>
+      
+      <div class="flex items-center space-x-3 w-full">
+        <button onclick="closeDeleteModal()" class="flex-1 bg-white hover:bg-[#f5f0e6] text-[#57534e] border border-[#d6cebe] font-bold py-2.5 rounded-xl text-xs transition">
+          <span id="txt-btn-delete-cancel">Hủy</span>
+        </button>
+        <button id="btn-confirm-delete-action" class="flex-1 bg-[#be123c] hover:bg-[#9f1239] text-white font-bold py-2.5 rounded-xl text-xs transition shadow-xs">
+          <span id="txt-btn-delete-confirm">Xóa Cấu Hình</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: AI Behavior Detail -->
+  <div id="behavior-modal" class="fixed inset-0 bg-[#1c1917]/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white border border-[#e2dcd0] w-full max-w-2xl rounded-2xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
+      <!-- Header -->
+      <div class="p-5 border-b border-[#e2dcd0] flex items-start justify-between bg-[#f5f0e6] rounded-t-2xl">
+        <div>
+          <div class="text-[10px] uppercase font-bold text-[#ca8a04] tracking-widest mb-1" id="txt-bmodal-label">AI NHẬN XÉT HÀNH VI ĐỌC — CHI TIẾT</div>
+          <h3 class="font-brand-serif text-xl font-extrabold text-[#1c1917]" id="bmodal-overall-profile">—</h3>
+          <p class="text-xs text-[#78716c] mt-0.5" id="bmodal-overall-sub"></p>
+        </div>
+        <div class="text-right ml-4">
+          <div class="text-[10px] uppercase font-bold text-[#78716c] tracking-widest mb-1">ĐIỂM TỔNG HỢP</div>
+          <div class="text-3xl font-extrabold text-[#ca8a04]" id="bmodal-score">--</div>
+          <button onclick="closeBehaviorModal()" class="mt-3 text-[#78716c] hover:text-[#ca8a04] text-xs font-bold transition block w-full text-right">Đóng ✕</button>
+        </div>
+      </div>
+      <!-- Dimension Cards -->
+      <div class="overflow-y-auto p-5 space-y-3" id="behavior-dimensions-container">
+        <!-- injected by JS -->
+      </div>
+    </div>
+  </div>
+
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
