@@ -1,144 +1,90 @@
-# 📰 DiiD News Reader Tracking & Analytics System
+# DiiD News Tracker (Clean Architecture)
 
-> **Bài test tuyển dụng thực tập sinh Fullstack & AI Engineer - DiiD Company**
-> 
-> Hệ thống thu thập, lưu trữ, phân tích dữ liệu hoạt động đọc tin tức của người dùng trên trình duyệt Chrome theo thời gian thực.
-> 
-> **Architecture Standard**: Clean Architecture & SOLID Principles (Enterprise-Ready Node.js Backend).
+![DiiD Dashboard](assets/dashboard_top.png)
 
----
+Hệ thống theo dõi thói quen đọc báo thông minh (News Reading Tracker), bao gồm Chrome Extension theo dõi thời gian thực (Active Reading Time) và Central Server xử lý dữ liệu chuẩn **Clean Architecture (SOLID)**.
 
-## 📑 Mục Lục
-1. [Tổng Quan Kiến Trúc SOLID & Layered Design](#-tổng-quan-kiến-trúc-solid--layered-design)
-2. [Cấu Trúc Thư Mục Dự Án](#-cấu-trúc-thư-mục-dự-án)
-3. [Hướng Dẫn Cài Đặt & Chạy Hệ Thống](#-hướng-dẫn-cài-đặt--chạy-hệ-thống)
-4. [Áp Dụng Nguyên Lý SOLID Chi Tiết](#-áp-dụng-nguyên-lý-solid-chi-tiết)
-5. [Đáp Án Chi Tiết Cho Các Câu Hỏi (Câu 1 - Câu 5, Câu 7, Câu 8)](#-đáp-án-chi-tiết-cho-các-câu-hỏi-câu-1---câu-5-câu-7-câu-8)
+Được phát triển cho bài tập **Testing-System-Assignment-1** bởi **Trương Thanh Sơn**.
 
 ---
 
-## 🏗️ Tổng Quan Kiến Trúc SOLID & Layered Design
+## 🌟 Tính Năng Nổi Bật (Novelty Features)
 
-Hệ thống được tái cấu trúc (refactor) chuẩn theo **Clean Architecture** phân tầng độc lập:
+### 1. Phân Tích Hành Vi Người Dùng Bằng AI (AI Behavior Profiling)
+Hệ thống không chỉ đếm số lượng bài báo, mà còn đi sâu vào phân tích 5 khía cạnh hành vi của người đọc:
+- **Mức độ tập trung (Focus Score):** Dựa vào số lần chuyển tab hoặc bỏ trang dở dang.
+- **Độ sâu đọc bài (Reading Depth):** Đánh giá xem người dùng có thói quen đọc sâu toàn bài hay chỉ lướt nội dung (Skimmer).
+- **Độ trung thành (Site Loyalty):** Tính tỷ lệ phần trăm đọc từ một trang báo yêu thích.
+- **Đa dạng chủ đề (Topic Diversity):** Áp dụng công thức Shannon Entropy để đánh giá người đọc có kiến thức đa lĩnh vực hay chỉ tập trung vào một ngách.
+- **Hiệu quả phiên đọc (Session Efficiency):** Đánh giá tỷ lệ những lần mở báo lên là đọc thực sự thay vì treo máy.
 
-```
+![AI Behavior](assets/dashboard_articles.png)
+
+### 2. Thuật Toán Đo Thời Gian Đọc Thực Tế (Active Time vs Idle Time)
+- Extension theo dõi 3 điều kiện đồng thời: `Tab Visibility`, `Window Focus`, và `User Interacting` (Chuột, Phím, Cuộn).
+- **Tự động ngắt đồng hồ (Idle)** nếu người dùng không thao tác quá 30 giây để đảm bảo số liệu thu về phản ánh đúng 100% thời gian đang tập trung đọc báo.
+
+### 3. Phân Loại Danh Mục Thông Minh (Smart Granular Classification)
+![Charts](assets/dashboard_charts.png)
+Thay vì gom nhóm thành các chuyên mục khổng lồ, hệ thống có khả năng nhận dạng chính xác **hàng chục chuyên mục khác nhau** (Nhịp sống trẻ, Bất động sản, Thời sự, Góc nhìn,...) khớp 100% với cấu trúc menu của từng tòa soạn, và tự động gán mã màu Hash đẹp mắt trên giao diện.
+
+### 4. Đa Ngôn Ngữ & Dữ Liệu Thời Gian Thực (i18n & Real-time)
+- Giao diện Dashboard hỗ trợ song ngữ (Anh/Việt) thay đổi mượt mà không cần reload trang.
+- Ứng dụng Server-Sent Events (SSE), biểu đồ và danh sách bài viết cập nhật real-time ngay khi có event báo về từ tiện ích mở rộng.
+
+![Sessions](assets/dashboard_sessions.png)
+
+---
+
+## 🏗️ Kiến Trúc Hệ Thống (SOLID Clean Architecture)
+
+Dự án tuân thủ chặt chẽ các nguyên lý thiết kế SOLID:
+
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │                    PRESENTATION LAYER (Routes & Controllers)    │
-│  - EventController, SessionController, ArticleController        │
+│  - AnalyticsController, ArticleController, SessionController    │
 └─────────────────────────────────────────────────────────────────┘
                                  │
                                  ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │                    BUSINESS LOGIC LAYER (Services)              │
 │  - EventService (Idempotency & Session Management)             │
-│  - AIService (NLP Summarization & Topic Classifier Strategy)    │
+│  - AIService (Granular Topic Classifier & Profiling)            │
 │  - SSEService (Realtime Event Broadcasting)                     │
 └─────────────────────────────────────────────────────────────────┘
                                  │
                                  ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │                    DATA ACCESS LAYER (Repositories)             │
-│  - EventRepository, SessionRepository, WebsiteConfigRepository  │
+│  - SessionRepository, EventRepository (MySQL Database)          │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
----
-
-## 📂 Cấu Trúc Thư Mục Dự Án (SOLID Architecture)
-
-```
-DiiD/
-├── extension/                   # Chrome Extension (Manifest V3)
-│   ├── manifest.json            # Cấu hình Extension Manifest V3
-│   ├── content.js               # Content script thu thập dữ liệu & đo active time
-│   ├── background.js            # Service Worker quản lý session & offline queue
-│   ├── popup.html               # Giao diện popup xem trạng thái nhanh
-│   └── popup.js                 # Script điều khiển Popup
-├── server/                      # Central Server & Real-time Dashboard
-│   ├── server.js                # Entry point khởi tạo Express & nhúng Routes
-│   ├── config/
-│   │   └── constants.js         # Quản lý hằng số & cấu hình hệ thống
-│   ├── database/
-│   │   └── db.js                # Kết nối SQLite & khởi tạo Schema
-│   ├── repositories/            # Data Access Layer (Repository Pattern)
-│   │   ├── EventRepository.js
-│   │   ├── SessionRepository.js
-│   │   └── WebsiteConfigRepository.js
-│   ├── services/                # Business Logic Layer
-│   │   ├── EventService.js
-│   │   ├── AIService.js
-│   │   └── SSEService.js
-│   ├── controllers/             # Presentation Layer (Controllers)
-│   │   ├── EventController.js
-│   │   ├── SessionController.js
-│   │   ├── ArticleController.js
-│   │   ├── AnalyticsController.js
-│   │   └── ConfigController.js
-│   ├── routes/                  # Express Routers
-│   │   ├── eventRoutes.js
-│   │   ├── sessionRoutes.js
-│   │   ├── articleRoutes.js
-│   │   ├── analyticsRoutes.js
-│   │   └── configRoutes.js
-│   ├── tracker.db               # CSDL SQLite
-│   ├── package.json             # Dependencies
-│   └── public/                  # Real-Time Dashboard UI (GDG Theme)
-│       ├── index.html           # Giao diện Web Dashboard
-│       └── app.js               # Controller client (Chart.js, SSE, Filter)
-└── README.md                    # Tài liệu thuyết minh & Hướng dẫn hoàn chỉnh
-```
+1. **SRP (Single Responsibility):** Tách biệt Router, Controller, Service và Repository. Controller chỉ giao tiếp HTTP, Service xử lý nghiệp vụ, Repository thao tác DB.
+2. **OCP (Open/Closed):** `AIService` được thiết kế theo Strategy Pattern, dễ dàng tích hợp OpenAI/Gemini API sau này mà không cần đập đi xây lại Controller.
+3. **DIP (Dependency Inversion):** Các Service không gọi trực tiếp câu lệnh SQL mà thông qua tầng Repository.
 
 ---
 
-## 💎 Áp Dụng Nguyên Lý SOLID Chi Tiết trong Source Code
+## 🚀 Hướng Dẫn Cài Đặt & Chạy
 
-1. **Single Responsibility Principle (SRP - Đơn Trách Nhiệm)**:
-   - Mỗi file/class chỉ đảm nhận 1 nhiệm vụ duy nhất: `EventController` chỉ xử lý Request/Response HTTP, `EventService` chỉ xử lý nghiệp vụ event & session, `EventRepository` chỉ chịu trách nhiệm thao tác CSDL SQLite.
-2. **Open/Closed Principle (OCP - Mở Mở Rộng, Đóng Sửa Đổi)**:
-   - `AIService` được thiết kế theo Strategy Pattern. Khi cần đổi từ mô hình Rule-based sang OpenAI API hoặc Gemini API, ta chỉ cần tạo class mới kế thừa interface mà không cần sửa đổi Controllers hay Routes.
-3. **Liskov Substitution Principle (LSP)**:
-   - Các Repositories tuân thủ chuẩn Interface async/await Promise, có thể thay thế bằng Mock Repository trong Unit Test mà không làm hỏng chương trình.
-4. **Interface Segregation Principle (ISP)**:
-   - Chia nhỏ các Router và Controller (`eventRoutes`, `sessionRoutes`, `articleRoutes`, `analyticsRoutes`) thay vì gom chung 1 file lớn, giúp Client chỉ giao tiếp với những endpoint cần thiết.
-5. **Dependency Inversion Principle (DIP - Đảo Nguợc Phụ Thuộc)**:
-   - Các Service cấp cao (`EventService`) không phụ thuộc trực tiếp vào CSDL SQLite cụ thể mà phụ thuộc thông qua Abstraction Layer (`EventRepository`, `SessionRepository`). Dễ dàng chuyển sang PostgreSQL hoặc MongoDB khi cần scale.
-
----
-
-## 🚀 Hướng Dẫn Cài Đặt & Chạy Hệ Thống
+### 1. Central Server & Dashboard
+Yêu cầu: Node.js, MySQL (XAMPP/Docker).
 
 ```bash
-# Di chuyển vào thư mục server
 cd server
-
-# Cài đặt dependencies
 npm install
-
-# Khởi chạy Central Server (SOLID Architecture)
 npm start
 ```
- Server sẽ chạy tại: `http://localhost:3000`  
- Giao diện Dashboard truy cập tại: `http://localhost:3000`
+- Khởi động XAMPP MySQL (Port 3306).
+- Mở Dashboard: `http://localhost:3000`
+
+### 2. Chrome Extension
+1. Mở Chrome, truy cập `chrome://extensions/`
+2. Bật **Developer mode** ở góc phải trên cùng.
+3. Nhấn **Load unpacked**, chọn thư mục `extension` trong dự án này.
+4. Truy cập các trang báo (`vnexpress.net`, `tuoitre.vn`...) để hệ thống bắt đầu theo dõi.
 
 ---
-
-## 📝 Đáp Án Chi Tiết Cho Các Câu Hỏi (Câu 1 - Câu 5, Câu 7 - Câu 8)
-
-### 🔹 Câu 1. Thu thập dữ liệu trình duyệt & Thuật toán đo thời gian đọc thực tế
-- Extension kết hợp 3 tầng kiểm tra: Tab Visibility (`document.visibilityState`), Window Focus (`document.hasFocus()`) và Idle Detection (Timer 30s không thao tác -> Inactive).
-
-### 🔹 Câu 2. Thiết kế Event
-- Quản lý `session_id` bằng UUID. Cơ chế Event Log giúp tránh mất dữ liệu khi crash và hỗ trợ Timeline Replay.
-
-### 🔹 Câu 3. Central Server
-- Đã tái cấu trúc theo kiến trúc SOLID (Controllers, Services, Repositories, Routers). Hỗ trợ Idempotency key `event_id` chống trùng lặp.
-
-### 🔹 Câu 4. Dashboard
-- Giao diện chuẩn UX phong cách tươi sáng (GDG Cloud Da Nang AI Riser theme), kết nối thời gian thực bằng SSE, tích hợp Bộ tìm kiếm, Bộ lọc theo Domain/Category, và Phân trang gọn gàng.
-
-### 🔹 Câu 5. Xử lý 7 tình huống thực tế
-- Trả lời đầy đủ các tình huống: Nhiều tab, chuyển tab liên tục, treo tab (idle 30s), đóng Chrome đột ngột (session timeout), trùng event (idempotency key), mất mạng (offline queue), HTML selector thay đổi (dynamic config & fallback readability).
-
-### 🔹 Câu 7 & Câu 8. Thuật Toán Phân Loại Chủ Đề & Rút Ra Kết Luận Sở Thích Nổi Bật
-- **Câu 7**: Phân loại bài báo dựa trên URL Path Mapping + NLP Weighted Keywords (Đã sửa lỗi phân loại nhầm Giáo dục thành Technology).
-- **Câu 8**: Rút ra sở thích nổi bật dựa trên **TỔNG THỜI GIAN ĐỌC ACTIVE THỰC TẾ** (% Active Time) thay vì đếm số bài click dạo.
+© 2026 - Created by **Trương Thanh Sơn**
