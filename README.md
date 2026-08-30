@@ -18,7 +18,10 @@ Hệ thống không chỉ đếm số lượng bài báo, mà còn đi sâu vào
 - **Đa dạng chủ đề (Topic Diversity):** Áp dụng công thức Shannon Entropy để đánh giá người đọc có kiến thức đa lĩnh vực hay chỉ tập trung vào một ngách.
 - **Hiệu quả phiên đọc (Session Efficiency):** Đánh giá tỷ lệ những lần mở báo lên là đọc thực sự thay vì treo máy.
 
-![AI Behavior](assets/dashboard_articles.png)
+![AI Behavior Modal](assets/behavior_modal.png)
+*Bảng phân tích chi tiết chấm điểm hành vi người dùng trên 5 khía cạnh.*
+
+![Articles List](assets/dashboard_articles.png)
 
 ### 2. Thuật Toán Đo Thời Gian Đọc Thực Tế (Active Time vs Idle Time)
 - Extension theo dõi 3 điều kiện đồng thời: `Tab Visibility`, `Window Focus`, và `User Interacting` (Chuột, Phím, Cuộn).
@@ -33,6 +36,11 @@ Thay vì gom nhóm thành các chuyên mục khổng lồ, hệ thống có kh�
 - Ứng dụng Server-Sent Events (SSE), biểu đồ và danh sách bài viết cập nhật real-time ngay khi có event báo về từ tiện ích mở rộng.
 
 ![Sessions](assets/dashboard_sessions.png)
+
+### 5. Quản Lý Cấu Hình Tòa Soạn Động (Dynamic Website Config)
+Hệ thống cho phép người dùng tự do thêm/sửa/xóa các trang báo muốn theo dõi. Bạn có thể thiết lập **CSS Selector** riêng biệt để trích xuất Tiêu đề (Title) và Nội dung (Content) cho từng tờ báo mà không cần phải can thiệp vào Source code của Extension.
+
+![Website Configuration](assets/website_config.png)
 
 ---
 
