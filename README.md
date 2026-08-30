@@ -1,4 +1,4 @@
-# DiiD News Tracker (Clean Architecture)
+# DiiD News Tracker
 
 ![DiiD Dashboard](assets/dashboard_top.png)
 
